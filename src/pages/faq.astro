@@ -1,0 +1,73 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const faqs = [
+	{
+		q: 'What bases does BaseCraft support?',
+		a: 'Binary (base 2), octal (base 8), decimal (base 10), and hexadecimal (base 16). Type into one field and all four update live.',
+	},
+	{
+		q: 'How does auto-detect work?',
+		a: 'Leave the input base on "Auto-detect" and BaseCraft reads standard prefixes: 0x for hex, 0b for binary, and 0o for octal. If no prefix is found, it assumes decimal.',
+	},
+	{
+		q: 'What bitwise operations can I run?',
+		a: 'AND, OR, XOR, NOT (one\'s complement), and left/right shift. Enter two operands (decimal or 0x/0b/0o prefixed), pick an operation, and the result shows in decimal, hex, octal, and binary. Shifts use operand B as the shift amount.',
+	},
+	{
+		q: 'What is the ASCII / Unicode view?',
+		a: 'BaseCraft reads your value as a Unicode code point (for example 65 becomes "A", shown as U+0041) and also reads the raw bytes as ASCII/Latin-1 characters, so you can see the text a number represents.',
+	},
+	{
+		q: 'Can I convert negative numbers?',
+		a: 'Yes. Start your input with a minus sign. The magnitude is converted normally and the sign is preserved across binary, octal, decimal, and hex.',
+	},
+	{
+		q: 'Is there a size limit on the number?',
+		a: 'No practical one. BaseCraft uses JavaScript\'s native BigInt for arbitrary-precision math, so very large numbers convert exactly with no rounding error or overflow.',
+	},
+	{
+		q: 'What is the bit-pattern view?',
+		a: 'It shows the raw binary representation of your number grouped into nibbles (4-bit groups), padded out to the next full byte boundary, so you can see exactly how the value looks in memory.',
+	},
+	{
+		q: 'Is my data uploaded anywhere?',
+		a: 'No. Every conversion happens locally in your browser with JavaScript. Nothing you type is sent to a server, logged, or stored.',
+	},
+	{
+		q: 'Do I need to sign up?',
+		a: 'No account, no signup, no installation. Open the page and start converting.',
+	},
+];
+---
+
+<Layout
+	title="FAQ — BaseCraft Number Base Converter"
+	description="Frequently asked questions about BaseCraft: supported bases, auto-detect, bitwise operations, the ASCII view, negative numbers, precision limits, and privacy."
+	canonicalPath="/faq"
+>
+	<section class="mx-auto max-w-2xl">
+		<p class="text-xs font-semibold uppercase tracking-[0.22em] text-[#c9982e]">FAQ</p>
+		<h1 class="mt-4 font-[Sora] text-4xl font-extrabold tracking-tight text-[#221b10]">
+			Frequently asked questions
+		</h1>
+
+		<div class="mt-10 space-y-5">
+			{
+				faqs.map((item) => (
+					<div class="rounded-2xl border border-[#eae4d6] bg-[#faf8f3] p-6 shadow-[0_1px_2px_rgba(34,27,16,0.04)]">
+						<h2 class="font-[Sora] text-lg font-bold text-[#221b10]">{item.q}</h2>
+						<p class="mt-2 text-base leading-relaxed text-[#4a4234]">{item.a}</p>
+					</div>
+				))
+			}
+		</div>
+
+		<a
+			href={`${import.meta.env.BASE_URL.replace(/\/+$/, '')}/#converter`}
+			class="mt-10 inline-block rounded-full bg-[#c9982e] px-5 py-2.5 text-[15px] font-semibold text-white transition hover:bg-[#b8860b]"
+		>
+			Open the converter
+		</a>
+	</section>
+</Layout>

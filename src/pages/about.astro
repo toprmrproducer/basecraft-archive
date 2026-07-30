@@ -1,0 +1,45 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout
+	title="About BaseCraft — A Focused Number Base Converter"
+	description="BaseCraft is a small, focused tool that converts numbers between binary, octal, decimal, and hex, live, entirely in your browser — with bitwise operations and an ASCII view."
+	canonicalPath="/about"
+>
+	<section class="mx-auto max-w-2xl">
+		<p class="text-xs font-semibold uppercase tracking-[0.22em] text-[#c9982e]">About</p>
+		<h1 class="mt-4 font-[Sora] text-4xl font-extrabold tracking-tight text-[#221b10]">
+			One tool. Done properly.
+		</h1>
+
+		<div class="mt-8 space-y-5 text-base leading-relaxed text-[#4a4234]">
+			<p>
+				BaseCraft does exactly one thing well: it converts numbers between
+				binary, octal, decimal, and hexadecimal, live, as you type — and adds
+				bitwise operations and an ASCII/Unicode view on top. No account, no
+				upload, no clutter of unrelated tools competing for your attention.
+			</p>
+			<p>
+				Every conversion runs with arbitrary-precision math directly in your
+				browser using JavaScript's native <code class="rounded bg-[#faf8f3] px-1.5 py-0.5 font-mono text-sm border border-[#eae4d6]">BigInt</code>,
+				so there's no overflow, no rounding error, and nothing you type is
+				ever sent to a server. It works fully offline once the page has
+				loaded.
+			</p>
+			<p>
+				We built BaseCraft this way deliberately. A single-purpose tool that
+				does its one job well beats a bloated utility dump every time —
+				faster to load, easier to trust, and easier to find when you need
+				exactly this.
+			</p>
+		</div>
+
+		<a
+			href={`${import.meta.env.BASE_URL.replace(/\/+$/, '')}/#converter`}
+			class="mt-10 inline-block rounded-full bg-[#c9982e] px-5 py-2.5 text-[15px] font-semibold text-white transition hover:bg-[#b8860b]"
+		>
+			Open the converter
+		</a>
+	</section>
+</Layout>

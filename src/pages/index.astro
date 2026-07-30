@@ -1,0 +1,709 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout
+	title="BaseCraft — Convert Binary, Octal, Decimal, Hex + Bitwise & ASCII"
+	description="Type a number in binary, octal, decimal, or hex and see it converted live to all four bases, run bitwise operations (AND, OR, XOR, NOT, shifts), and view the ASCII/Unicode text. 100% client-side, no signup."
+	canonicalPath="/"
+>
+	<section class="text-center">
+		<p class="text-xs font-semibold uppercase tracking-[0.22em] text-[#c9982e]">
+			Number Base Converter
+		</p>
+		<h1 class="mt-4 font-[Sora] text-4xl font-extrabold tracking-tight text-[#221b10] sm:text-5xl">
+			Convert numbers between{' '}
+			<span class="text-[#c9982e]">every base</span>, live
+		</h1>
+		<p class="mx-auto mt-6 max-w-2xl text-lg text-[#4a4234]">
+			Binary, octal, decimal, and hexadecimal — type once, see all four update
+			instantly. Then run bitwise operations and read the raw ASCII/Unicode
+			text, right in your browser.
+		</p>
+	</section>
+
+	<section class="mx-auto mt-10 max-w-2xl text-base leading-relaxed text-[#4a4234]">
+		<p>
+			Pick the <strong class="text-[#221b10]">input base</strong> (or leave it
+			on <strong class="text-[#221b10]">Auto-detect</strong>, which reads
+			prefixes like <strong class="text-[#221b10]">0x</strong>,{' '}
+			<strong class="text-[#221b10]">0b</strong>, and{' '}
+			<strong class="text-[#221b10]">0o</strong>, and otherwise assumes
+			decimal), then type a number. All four bases update instantly, along
+			with a raw bit-pattern breakdown. Invalid characters for the selected
+			base are flagged inline instead of crashing the page. Everything runs
+			locally in your browser; nothing is uploaded anywhere.
+		</p>
+	</section>
+
+	<section id="converter" class="mx-auto mt-10 max-w-2xl scroll-mt-24">
+		<!-- Input -->
+		<div class="rounded-2xl border border-[#eae4d6] bg-[#faf8f3] p-6 shadow-[0_1px_2px_rgba(34,27,16,0.04)]">
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto]">
+				<div>
+					<label for="number-input" class="block text-[15px] font-semibold text-[#4a4234]">
+						Number
+					</label>
+					<input
+						id="number-input"
+						type="text"
+						inputmode="text"
+						autocomplete="off"
+						spellcheck="false"
+						placeholder="e.g. 255, 0xFF, 0b1111"
+						class="mt-2 w-full rounded-xl border border-[#eae4d6] bg-white px-4 py-2.5 font-mono text-[15px] text-[#221b10] focus:border-[#c9982e] focus:outline-none focus:ring-1 focus:ring-[#c9982e]"
+					/>
+				</div>
+				<div>
+					<label for="base-select" class="block text-[15px] font-semibold text-[#4a4234]">
+						Input base
+					</label>
+					<select
+						id="base-select"
+						class="mt-2 w-full rounded-xl border border-[#eae4d6] bg-white px-4 py-2.5 text-[15px] text-[#221b10] focus:border-[#c9982e] focus:outline-none focus:ring-1 focus:ring-[#c9982e] sm:w-auto"
+					>
+						<option value="auto">Auto-detect</option>
+						<option value="2">Binary (base 2)</option>
+						<option value="8">Octal (base 8)</option>
+						<option value="10">Decimal (base 10)</option>
+						<option value="16">Hex (base 16)</option>
+					</select>
+				</div>
+			</div>
+
+			<p
+				id="error-msg"
+				class="mt-3 hidden text-sm font-semibold text-red-700"
+				role="alert"
+			>
+			</p>
+			<p id="detected-msg" class="mt-3 hidden text-xs text-[#8a7e68]"></p>
+		</div>
+
+		<!-- Results -->
+		<div id="results-wrapper" class="mt-6 hidden">
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				{
+					[
+						{ id: 'binary', label: 'Binary', sub: 'base 2' },
+						{ id: 'octal', label: 'Octal', sub: 'base 8' },
+						{ id: 'decimal', label: 'Decimal', sub: 'base 10' },
+						{ id: 'hex', label: 'Hexadecimal', sub: 'base 16' },
+					].map((row) => (
+						<div class="rounded-2xl border border-[#eae4d6] bg-[#faf8f3] p-5 shadow-[0_1px_2px_rgba(34,27,16,0.04)]">
+							<div class="flex items-center justify-between">
+								<p class="text-xs font-semibold tracking-wide text-[#8a7e68] uppercase">
+									{row.label}
+									<span class="ml-1 normal-case text-[#8a7e68]/70">({row.sub})</span>
+								</p>
+								<button
+									type="button"
+									data-copy-target={`result-${row.id}`}
+									class="copy-btn shrink-0 rounded-lg border border-[#eae4d6] bg-white px-3 py-1 text-xs font-semibold text-[#4a4234] transition hover:border-[#c9982e] hover:text-[#c9982e]"
+								>
+									Copy
+								</button>
+							</div>
+							<p
+								id={`result-${row.id}`}
+								class="mt-2 break-all font-mono text-xl font-bold tracking-tight text-[#221b10]"
+							>
+								0
+							</p>
+						</div>
+					))
+				}
+			</div>
+
+			<!-- ASCII / Unicode view (niche feature) -->
+			<div class="mt-6 rounded-2xl border border-[#eae4d6] bg-[#faf8f3] p-6 shadow-[0_1px_2px_rgba(34,27,16,0.04)]">
+				<div class="flex items-center justify-between">
+					<h2 class="font-[Sora] text-base font-bold text-[#221b10]">ASCII / Unicode view</h2>
+					<button
+						type="button"
+						data-copy-target="ascii-value"
+						class="copy-btn shrink-0 rounded-lg border border-[#eae4d6] bg-white px-3 py-1 text-xs font-semibold text-[#4a4234] transition hover:border-[#c9982e] hover:text-[#c9982e]"
+					>
+						Copy
+					</button>
+				</div>
+				<p class="mt-1 text-xs text-[#8a7e68]">
+					The value read as a Unicode code point (and the bytes read as ASCII/Latin-1 characters).
+				</p>
+				<p id="ascii-value" class="mt-3 break-all font-mono text-xl font-bold text-[#221b10]"></p>
+				<p id="ascii-detail" class="mt-2 text-sm text-[#4a4234]"></p>
+			</div>
+
+			<!-- Bit pattern -->
+			<div class="mt-6 rounded-2xl border border-[#eae4d6] bg-[#faf8f3] p-6 shadow-[0_1px_2px_rgba(34,27,16,0.04)]">
+				<div class="flex items-center justify-between">
+					<h2 class="font-[Sora] text-base font-bold text-[#221b10]">Raw bit pattern</h2>
+					<span id="bit-width-label" class="text-xs text-[#8a7e68]">8-bit</span>
+				</div>
+				<div
+					id="bit-grid"
+					class="mt-4 flex flex-wrap gap-1.5 font-mono text-xs"
+				>
+				</div>
+				<p class="mt-4 text-xs text-[#8a7e68]">
+					Grouped in nibbles (4 bits). Width auto-grows to the next byte
+					boundary to fit the value.
+				</p>
+			</div>
+		</div>
+	</section>
+
+	<!-- Bitwise operations (niche feature) -->
+	<section id="bitwise" class="mx-auto mt-10 max-w-2xl scroll-mt-24">
+		<div class="rounded-2xl border border-[#eae4d6] bg-[#faf8f3] p-6 shadow-[0_1px_2px_rgba(34,27,16,0.04)]">
+			<h2 class="font-[Sora] text-base font-bold text-[#221b10]">Bitwise operations</h2>
+			<p class="mt-1 text-xs text-[#8a7e68]">
+				Operand A defaults to the number above. Enter operand B and pick an
+				operation. Accepts decimal or prefixed values (0x, 0b, 0o). Shifts use
+				operand B as the shift amount.
+			</p>
+
+			<div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<div>
+					<label for="bitwise-a" class="block text-[15px] font-semibold text-[#4a4234]">Operand A</label>
+					<input
+						id="bitwise-a"
+						type="text"
+						autocomplete="off"
+						spellcheck="false"
+						placeholder="e.g. 42, 0x2A"
+						class="mt-2 w-full rounded-xl border border-[#eae4d6] bg-white px-4 py-2.5 font-mono text-[15px] text-[#221b10] focus:border-[#c9982e] focus:outline-none focus:ring-1 focus:ring-[#c9982e]"
+					/>
+				</div>
+				<div>
+					<label for="bitwise-b" class="block text-[15px] font-semibold text-[#4a4234]">Operand B / shift</label>
+					<input
+						id="bitwise-b"
+						type="text"
+						autocomplete="off"
+						spellcheck="false"
+						placeholder="e.g. 15, 0x0F"
+						class="mt-2 w-full rounded-xl border border-[#eae4d6] bg-white px-4 py-2.5 font-mono text-[15px] text-[#221b10] focus:border-[#c9982e] focus:outline-none focus:ring-1 focus:ring-[#c9982e]"
+					/>
+				</div>
+			</div>
+
+			<div class="mt-4">
+				<label for="bitwise-op" class="block text-[15px] font-semibold text-[#4a4234]">Operation</label>
+				<select
+					id="bitwise-op"
+					class="mt-2 w-full rounded-xl border border-[#eae4d6] bg-white px-4 py-2.5 text-[15px] text-[#221b10] focus:border-[#c9982e] focus:outline-none focus:ring-1 focus:ring-[#c9982e]"
+				>
+					<option value="and">A AND B (&amp;)</option>
+					<option value="or">A OR B (|)</option>
+					<option value="xor">A XOR B (^)</option>
+					<option value="not">NOT A (~, one's complement)</option>
+					<option value="shl">A &lt;&lt; B (left shift)</option>
+					<option value="shr">A &gt;&gt; B (right shift)</option>
+				</select>
+			</div>
+
+			<p id="bitwise-error" class="mt-3 hidden text-sm font-semibold text-red-700" role="alert"></p>
+
+			<div id="bitwise-result" class="mt-5 hidden rounded-xl border border-[#eae4d6] bg-white p-5">
+				<div class="flex items-center justify-between">
+					<p class="text-xs font-semibold uppercase tracking-wide text-[#8a7e68]">Result</p>
+					<button
+						type="button"
+						data-copy-target="bitwise-dec"
+						class="copy-btn shrink-0 rounded-lg border border-[#eae4d6] bg-[#faf8f3] px-3 py-1 text-xs font-semibold text-[#4a4234] transition hover:border-[#c9982e] hover:text-[#c9982e]"
+					>
+						Copy dec
+					</button>
+				</div>
+				<p id="bitwise-expr" class="mt-1 font-mono text-sm text-[#8a7e68]"></p>
+				<div class="mt-3 grid grid-cols-1 gap-2 font-mono text-[15px] sm:grid-cols-2">
+					<p>Dec: <b id="bitwise-dec" class="text-[#221b10]">0</b></p>
+					<p>Hex: <b id="bitwise-hex" class="text-[#221b10]">0x0</b></p>
+					<p>Oct: <b id="bitwise-oct" class="text-[#221b10]">0o0</b></p>
+					<p>Bin: <b id="bitwise-bin" class="break-all text-[#221b10]">0b0</b></p>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="mx-auto mt-16 max-w-2xl">
+		<h2 class="text-center font-[Sora] text-2xl font-bold text-[#221b10]">
+			Why BaseCraft
+		</h2>
+		<div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+			<div class="rounded-2xl border border-[#eae4d6] bg-[#faf8f3] p-5 text-center shadow-[0_1px_2px_rgba(34,27,16,0.04)]">
+				<p class="font-[Sora] text-lg font-bold text-[#221b10]">Instant</p>
+				<p class="mt-1 text-sm text-[#4a4234]">Every base updates as you type. No convert button.</p>
+			</div>
+			<div class="rounded-2xl border border-[#eae4d6] bg-[#faf8f3] p-5 text-center shadow-[0_1px_2px_rgba(34,27,16,0.04)]">
+				<p class="font-[Sora] text-lg font-bold text-[#221b10]">Private</p>
+				<p class="mt-1 text-sm text-[#4a4234]">Runs entirely in your browser. Nothing is ever sent anywhere.</p>
+			</div>
+			<div class="rounded-2xl border border-[#eae4d6] bg-[#faf8f3] p-5 text-center shadow-[0_1px_2px_rgba(34,27,16,0.04)]">
+				<p class="font-[Sora] text-lg font-bold text-[#221b10]">Precise</p>
+				<p class="mt-1 text-sm text-[#4a4234]">Arbitrary-precision math (BigInt) — no overflow, ever.</p>
+			</div>
+		</div>
+	</section>
+
+	<!-- Snake boredom-filler -->
+	<section class="mx-auto mt-14 max-w-[820px]">
+		<details class="rounded-2xl border border-[#eae4d6] bg-[#faf8f3] p-5">
+			<summary class="cursor-pointer select-none font-[Sora] text-lg font-bold text-[#221b10]">Bored? Play a quick game of Snake</summary>
+			<div class="mt-4 flex flex-col items-center gap-3">
+				<canvas id="snake-canvas" width="320" height="320" class="rounded-lg border border-[#eae4d6] bg-white" style="touch-action:none"></canvas>
+				<div class="flex items-center gap-4 text-sm text-[#4a4234]">
+					<span>Score: <b id="snake-score">0</b></span>
+					<button id="snake-restart" class="rounded-lg bg-[#c9982e] px-4 py-2 font-semibold text-white transition hover:bg-[#b8860b]">Restart</button>
+				</div>
+				<p class="text-xs text-[#8a7e68]">Arrow keys / WASD, or swipe on mobile.</p>
+			</div>
+		</details>
+	</section>
+	<script>
+	(() => {
+	  const cv = document.getElementById('snake-canvas'); if (!cv) return;
+	  const ctx = cv.getContext('2d'); const G = 16, N = 20; let snake, dir, food, score, alive, loop;
+	  const scoreEl = document.getElementById('snake-score');
+	  function reset(){ snake=[{x:10,y:10}]; dir={x:0,y:0}; food=rndFood(); score=0; alive=true; if(scoreEl)scoreEl.textContent='0'; }
+	  function rndFood(){ return {x:Math.floor(Math.random()*N), y:Math.floor(Math.random()*N)}; }
+	  function step(){
+	    if(!alive) return;
+	    if(dir.x===0&&dir.y===0){ draw(); return; }
+	    const h={x:snake[0].x+dir.x, y:snake[0].y+dir.y};
+	    if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(s=>s.x===h.x&&s.y===h.y)){ alive=false; draw(); return; }
+	    snake.unshift(h);
+	    if(h.x===food.x&&h.y===food.y){ score++; if(scoreEl)scoreEl.textContent=String(score); food=rndFood(); } else snake.pop();
+	    draw();
+	  }
+	  function draw(){
+	    ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,cv.width,cv.height);
+	    ctx.fillStyle='#c9982e'; snake.forEach(s=>ctx.fillRect(s.x*G+1,s.y*G+1,G-2,G-2));
+	    ctx.fillStyle='#221b10'; ctx.fillRect(food.x*G+3,food.y*G+3,G-6,G-6);
+	    if(!alive){ ctx.fillStyle='rgba(34,27,16,0.72)'; ctx.fillRect(0,0,cv.width,cv.height); ctx.fillStyle='#fff'; ctx.font='bold 20px Sora, sans-serif'; ctx.textAlign='center'; ctx.fillText('Game Over — Restart', cv.width/2, cv.height/2); }
+	  }
+	  function turn(x,y){ if((x!==0&&dir.x===0)||(y!==0&&dir.y===0)) dir={x,y}; }
+	  window.addEventListener('keydown', e=>{ const k=e.key.toLowerCase(); if(['arrowup','w'].includes(k))turn(0,-1); else if(['arrowdown','s'].includes(k))turn(0,1); else if(['arrowleft','a'].includes(k))turn(-1,0); else if(['arrowright','d'].includes(k))turn(1,0); else return; e.preventDefault(); }, {passive:false});
+	  let tx,ty; cv.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+	  cv.addEventListener('touchend',e=>{ const dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty; if(Math.abs(dx)>Math.abs(dy)) turn(dx>0?1:-1,0); else turn(0,dy>0?1:-1); },{passive:true});
+	  document.getElementById('snake-restart')?.addEventListener('click', reset);
+	  reset(); loop=setInterval(step, 110);
+	})();
+	</script>
+
+	<script>
+		import { escapeHtml } from '../lib/escapeHtml';
+
+		type Base = 'auto' | '2' | '8' | '10' | '16';
+
+		const numberInput = document.getElementById('number-input') as HTMLInputElement;
+		const baseSelect = document.getElementById('base-select') as HTMLSelectElement;
+		const errorMsg = document.getElementById('error-msg') as HTMLParagraphElement;
+		const detectedMsg = document.getElementById('detected-msg') as HTMLParagraphElement;
+		const resultsWrapper = document.getElementById('results-wrapper') as HTMLDivElement;
+		const bitGrid = document.getElementById('bit-grid') as HTMLDivElement;
+		const bitWidthLabel = document.getElementById('bit-width-label') as HTMLSpanElement;
+		const asciiValue = document.getElementById('ascii-value') as HTMLParagraphElement;
+		const asciiDetail = document.getElementById('ascii-detail') as HTMLParagraphElement;
+
+		const resultBinary = document.getElementById('result-binary') as HTMLParagraphElement;
+		const resultOctal = document.getElementById('result-octal') as HTMLParagraphElement;
+		const resultDecimal = document.getElementById('result-decimal') as HTMLParagraphElement;
+		const resultHex = document.getElementById('result-hex') as HTMLParagraphElement;
+
+		// Bitwise elements
+		const bitwiseA = document.getElementById('bitwise-a') as HTMLInputElement;
+		const bitwiseB = document.getElementById('bitwise-b') as HTMLInputElement;
+		const bitwiseOp = document.getElementById('bitwise-op') as HTMLSelectElement;
+		const bitwiseError = document.getElementById('bitwise-error') as HTMLParagraphElement;
+		const bitwiseResult = document.getElementById('bitwise-result') as HTMLDivElement;
+		const bitwiseExpr = document.getElementById('bitwise-expr') as HTMLParagraphElement;
+		const bitwiseDec = document.getElementById('bitwise-dec') as HTMLElement;
+		const bitwiseHex = document.getElementById('bitwise-hex') as HTMLElement;
+		const bitwiseOct = document.getElementById('bitwise-oct') as HTMLElement;
+		const bitwiseBin = document.getElementById('bitwise-bin') as HTMLElement;
+
+		const VALID_CHARS: Record<Exclude<Base, 'auto'>, RegExp> = {
+			'2': /^[01]+$/,
+			'8': /^[0-7]+$/,
+			'10': /^[0-9]+$/,
+			'16': /^[0-9a-fA-F]+$/,
+		};
+
+		const BASE_NAMES: Record<Exclude<Base, 'auto'>, string> = {
+			'2': 'binary',
+			'8': 'octal',
+			'10': 'decimal',
+			'16': 'hexadecimal',
+		};
+
+		function showError(message: string) {
+			errorMsg.textContent = message;
+			errorMsg.classList.remove('hidden');
+			detectedMsg.classList.add('hidden');
+			resultsWrapper.classList.add('hidden');
+		}
+
+		function clearError() {
+			errorMsg.textContent = '';
+			errorMsg.classList.add('hidden');
+		}
+
+		/** Strip a sign and known prefixes, return { negative, cleaned, detectedBase } */
+		function stripPrefix(raw: string): {
+			negative: boolean;
+			body: string;
+			detected: Exclude<Base, 'auto'> | null;
+		} {
+			let s = raw.trim();
+			let negative = false;
+			if (s.startsWith('-')) {
+				negative = true;
+				s = s.slice(1);
+			} else if (s.startsWith('+')) {
+				s = s.slice(1);
+			}
+
+			const lower = s.toLowerCase();
+			if (lower.startsWith('0x')) {
+				return { negative, body: s.slice(2), detected: '16' };
+			}
+			if (lower.startsWith('0b')) {
+				return { negative, body: s.slice(2), detected: '2' };
+			}
+			if (lower.startsWith('0o')) {
+				return { negative, body: s.slice(2), detected: '8' };
+			}
+			return { negative, body: s, detected: null };
+		}
+
+		/**
+		 * Parse a raw string (with optional sign and 0x/0b/0o prefix, or explicit
+		 * base) into a BigInt. Throws Error with a friendly message on bad input.
+		 * Reused by both the converter and the bitwise panel.
+		 */
+		function parseValue(raw: string, selected: Base): bigint {
+			const trimmed = raw.trim();
+			if (trimmed === '') throw new Error('Enter a value.');
+			const { negative, body, detected } = stripPrefix(raw);
+
+			let effectiveBase: Exclude<Base, 'auto'>;
+			let numberBody: string;
+
+			if (selected === 'auto') {
+				effectiveBase = detected ?? '10';
+				numberBody = body;
+			} else {
+				effectiveBase = selected;
+				numberBody = detected === effectiveBase ? body : trimmed.replace(/^[-+]/, '');
+			}
+
+			if (numberBody === '') throw new Error('Enter at least one digit.');
+
+			const pattern = VALID_CHARS[effectiveBase];
+			if (!pattern.test(numberBody)) {
+				const baseLabel =
+					effectiveBase === '2'
+						? 'binary (0-1)'
+						: effectiveBase === '8'
+							? 'octal (0-7)'
+							: effectiveBase === '10'
+								? 'decimal (0-9)'
+								: 'hexadecimal (0-9, a-f)';
+				throw new Error(`Invalid character for ${baseLabel}. Please check your input.`);
+			}
+
+			let value: bigint;
+			try {
+				value = BigInt(
+					effectiveBase === '10'
+						? numberBody
+						: `${effectiveBase === '16' ? '0x' : effectiveBase === '2' ? '0b' : '0o'}${numberBody}`,
+				);
+			} catch {
+				throw new Error('Could not parse that number. Please check your input.');
+			}
+			return negative ? -value : value;
+		}
+
+		function convert() {
+			const rawValue = numberInput.value;
+
+			if (rawValue.trim() === '') {
+				clearError();
+				detectedMsg.classList.add('hidden');
+				resultsWrapper.classList.add('hidden');
+				return;
+			}
+
+			const selected = baseSelect.value as Base;
+			const { detected } = stripPrefix(rawValue);
+
+			if (selected === 'auto') {
+				if (detected) {
+					detectedMsg.textContent = `Detected ${BASE_NAMES[detected]} from prefix.`;
+					detectedMsg.classList.remove('hidden');
+				} else {
+					detectedMsg.textContent = 'No prefix found — assuming decimal.';
+					detectedMsg.classList.remove('hidden');
+				}
+			} else {
+				detectedMsg.classList.add('hidden');
+			}
+
+			let value: bigint;
+			try {
+				value = parseValue(rawValue, selected);
+			} catch (e) {
+				showError(e instanceof Error ? e.message : 'Could not parse that number.');
+				return;
+			}
+
+			clearError();
+			resultsWrapper.classList.remove('hidden');
+
+			const abs = value < 0n ? -value : value;
+			const sign = value < 0n ? '-' : '';
+
+			resultBinary.textContent = sign + abs.toString(2);
+			resultOctal.textContent = sign + abs.toString(8);
+			resultDecimal.textContent = value.toString(10);
+			resultHex.textContent = (sign + abs.toString(16)).toUpperCase();
+
+			renderBitPattern(abs, value < 0n);
+			renderAscii(value);
+
+			// Seed operand A of the bitwise panel with the current value if the
+			// user hasn't started typing their own operands yet.
+			if (bitwiseA.value.trim() === '') {
+				bitwiseA.value = value.toString(10);
+				computeBitwise();
+			}
+		}
+
+		function renderAscii(value: bigint) {
+			// Unicode code point view: valid range is 0..0x10FFFF (excluding
+			// surrogate range D800..DFFF).
+			if (value < 0n) {
+				asciiValue.textContent = '(negative — no character)';
+				asciiDetail.textContent = 'ASCII/Unicode characters are non-negative code points.';
+				return;
+			}
+
+			const parts: string[] = [];
+
+			// Single code point interpretation.
+			if (value <= 0x10ffffn && !(value >= 0xd800n && value <= 0xdfffn)) {
+				const cp = Number(value);
+				let ch: string;
+				try {
+					ch = String.fromCodePoint(cp);
+				} catch {
+					ch = '';
+				}
+				const printable = cp >= 0x20 && cp !== 0x7f;
+				const shown = printable && ch ? ch : controlName(cp);
+				asciiValue.textContent = shown;
+				parts.push(`U+${cp.toString(16).toUpperCase().padStart(4, '0')}`);
+				if (cp <= 0x7f) {
+					parts.push(cp < 0x80 ? 'ASCII' : '');
+				}
+			} else {
+				asciiValue.textContent = '(out of Unicode range)';
+			}
+
+			// Byte-stream interpretation: read the big-endian bytes as Latin-1.
+			let hex = value.toString(16);
+			if (hex.length % 2 === 1) hex = '0' + hex;
+			const bytes: number[] = [];
+			for (let i = 0; i < hex.length; i += 2) {
+				bytes.push(parseInt(hex.slice(i, i + 2), 16));
+			}
+			if (bytes.length > 0) {
+				const asLatin1 = bytes
+					.map((b) => (b >= 0x20 && b !== 0x7f && b <= 0xff ? String.fromCharCode(b) : '·'))
+					.join('');
+				parts.push(`bytes as Latin-1: "${asLatin1}"`);
+			}
+
+			asciiDetail.textContent = parts.filter(Boolean).join(' · ');
+		}
+
+		function controlName(cp: number): string {
+			const names: Record<number, string> = {
+				0: 'NUL',
+				7: 'BEL',
+				8: 'BS',
+				9: 'TAB',
+				10: 'LF',
+				13: 'CR',
+				27: 'ESC',
+				32: 'SPACE',
+				127: 'DEL',
+			};
+			if (names[cp]) return `(${names[cp]})`;
+			if (cp < 0x20) return `(control 0x${cp.toString(16).toUpperCase()})`;
+			return '(non-printable)';
+		}
+
+		function renderBitPattern(abs: bigint, isNegative: boolean) {
+			let bits = abs.toString(2);
+			// Grow to next byte boundary (min 8 bits)
+			const width = Math.max(8, Math.ceil(bits.length / 8) * 8);
+			bits = bits.padStart(width, '0');
+
+			bitWidthLabel.textContent = `${width}-bit${isNegative ? ' (magnitude shown, sign separate)' : ''}`;
+
+			// bits is fully derived from digit characters ('0'/'1') — safe, but
+			// still routed through escapeHtml since textContent is set from it.
+			bitGrid.innerHTML = '';
+			for (let i = 0; i < bits.length; i += 4) {
+				const nibble = bits.slice(i, i + 4);
+				const nibbleEl = document.createElement('div');
+				nibbleEl.className = 'flex gap-0.5 rounded-md border border-[#eae4d6] bg-white p-1';
+				for (const bit of nibble) {
+					const bitEl = document.createElement('span');
+					bitEl.textContent = escapeHtml(bit);
+					bitEl.className =
+						bit === '1'
+							? 'flex h-6 w-6 items-center justify-center rounded bg-[#c9982e] font-bold text-white'
+							: 'flex h-6 w-6 items-center justify-center rounded bg-[#faf8f3] text-[#8a7e68]';
+					nibbleEl.appendChild(bitEl);
+				}
+				bitGrid.appendChild(nibbleEl);
+			}
+		}
+
+		// ---- Bitwise panel ----
+		function showBitwiseError(msg: string) {
+			bitwiseError.textContent = msg;
+			bitwiseError.classList.remove('hidden');
+			bitwiseResult.classList.add('hidden');
+		}
+
+		function computeBitwise() {
+			const op = bitwiseOp.value;
+			const rawA = bitwiseA.value;
+			const rawB = bitwiseB.value;
+			const needsB = op !== 'not';
+
+			if (rawA.trim() === '' && (!needsB || rawB.trim() === '')) {
+				bitwiseError.classList.add('hidden');
+				bitwiseResult.classList.add('hidden');
+				return;
+			}
+
+			let a: bigint;
+			try {
+				a = parseValue(rawA, 'auto');
+			} catch (e) {
+				showBitwiseError('Operand A: ' + (e instanceof Error ? e.message : 'invalid.'));
+				return;
+			}
+
+			let b = 0n;
+			if (needsB) {
+				try {
+					b = parseValue(rawB, 'auto');
+				} catch (e) {
+					showBitwiseError('Operand B: ' + (e instanceof Error ? e.message : 'invalid.'));
+					return;
+				}
+			}
+
+			let result: bigint;
+			let exprText: string;
+			switch (op) {
+				case 'and':
+					result = a & b;
+					exprText = `${a} & ${b}`;
+					break;
+				case 'or':
+					result = a | b;
+					exprText = `${a} | ${b}`;
+					break;
+				case 'xor':
+					result = a ^ b;
+					exprText = `${a} ^ ${b}`;
+					break;
+				case 'not':
+					result = ~a;
+					exprText = `~${a}`;
+					break;
+				case 'shl':
+					if (b < 0n) {
+						showBitwiseError('Shift amount (operand B) must be non-negative.');
+						return;
+					}
+					if (b > 4096n) {
+						showBitwiseError('Shift amount too large (max 4096).');
+						return;
+					}
+					result = a << b;
+					exprText = `${a} << ${b}`;
+					break;
+				case 'shr':
+					if (b < 0n) {
+						showBitwiseError('Shift amount (operand B) must be non-negative.');
+						return;
+					}
+					result = a >> b;
+					exprText = `${a} >> ${b}`;
+					break;
+				default:
+					showBitwiseError('Unknown operation.');
+					return;
+			}
+
+			bitwiseError.classList.add('hidden');
+			bitwiseResult.classList.remove('hidden');
+
+			const rAbs = result < 0n ? -result : result;
+			const rSign = result < 0n ? '-' : '';
+
+			bitwiseExpr.textContent = `${exprText}  =`;
+			bitwiseDec.textContent = result.toString(10);
+			bitwiseHex.textContent = rSign + '0x' + rAbs.toString(16).toUpperCase();
+			bitwiseOct.textContent = rSign + '0o' + rAbs.toString(8);
+			bitwiseBin.textContent = rSign + '0b' + rAbs.toString(2);
+		}
+
+		async function copyToClipboard(text: string, btn: HTMLButtonElement) {
+			try {
+				await navigator.clipboard.writeText(text);
+				const original = btn.textContent;
+				btn.textContent = 'Copied!';
+				setTimeout(() => {
+					btn.textContent = original;
+				}, 1200);
+			} catch {
+				// Clipboard API unavailable — fail silently, text is still selectable.
+			}
+		}
+
+		document.querySelectorAll<HTMLButtonElement>('.copy-btn').forEach((btn) => {
+			btn.addEventListener('click', () => {
+				const targetId = btn.dataset.copyTarget;
+				if (!targetId) return;
+				const target = document.getElementById(targetId);
+				if (target?.textContent) {
+					copyToClipboard(target.textContent, btn);
+				}
+			});
+		});
+
+		numberInput.addEventListener('input', convert);
+		baseSelect.addEventListener('change', convert);
+		bitwiseA.addEventListener('input', computeBitwise);
+		bitwiseB.addEventListener('input', computeBitwise);
+		bitwiseOp.addEventListener('change', computeBitwise);
+
+		// Seed with an example so the page never looks empty/broken.
+		numberInput.value = '255';
+		convert();
+		// Seed bitwise defaults for an immediate demonstration.
+		if (bitwiseB.value.trim() === '') bitwiseB.value = '15';
+		computeBitwise();
+	</script>
+</Layout>
